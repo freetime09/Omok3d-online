@@ -1,0 +1,169 @@
+/* VOICE: 조용한 바둑판. 장식 없이 판과 돌만
+   IDEA: 비자나무 바둑판을 일곱 겹 쌓은 투명한 상자
+   PICTURE: 화면 대부분을 차지하는 회전 큐브, 지금 고른 층만 나무판으로 보임
+   COLOUR and TYPE: 비자 나무색 바탕, 먹색 글자, 기보 표시용 빨강 / IBM Plex Sans KR 한 가지
+   LAYOUT: 위 제목과 상태, 가운데 판 + 오른쪽 층 막대, 아래 조작. 600px 아래에선 층 막대가 가로로 */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#d8b77c, #2a2118);
+  --ink: light-dark(#23190d, #efe3cc);
+  --soft: light-dark(#6e5432, #a8916c);
+  --line: light-dark(#5b4220, #c9ab78);
+  --plane: light-dark(#ead09c, #4b3b29);
+  --btn: light-dark(#e6cb95, #3a2e22);
+  --on: light-dark(#23190d, #efe3cc);
+  --on-ink: light-dark(#f3e4c4, #23190d);
+  --accent: #c8322a;
+}
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.55 "IBM Plex Sans KR", system-ui, sans-serif;
+  overflow-x: clip;
+}
+
+.app {
+  max-width: 1100px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  padding: 20px max(4vw, 16px) 16px;
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  gap: 12px;
+}
+
+.top { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 20px; }
+h1 { margin: 0; font-size: 32px; line-height: 1.05; font-weight: 600; }
+.status { margin: 0; font-size: 17px; color: var(--soft); }
+
+.stage { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; min-height: 380px; }
+.view { position: relative; min-height: 380px; touch-action: none; }
+.view canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; cursor: pointer; }
+.loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--soft); }
+
+.layers { display: flex; flex-direction: column; align-items: center; gap: 6px; align-self: center; }
+.layers-label { font-size: 13px; color: var(--soft); }
+.layer-list { display: flex; flex-direction: column; gap: 4px; }
+
+button {
+  font: inherit;
+  font-size: 15px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--btn);
+  color: var(--ink);
+  cursor: pointer;
+}
+button[aria-pressed=true] { background: var(--on); color: var(--on-ink); }
+button:disabled { opacity: 0.4; cursor: default; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* 층 지도(미니맵): 버튼 하나 = 한 층의 작은 2D 판 */
+.mini {
+  position: relative; display: block;
+  width: 64px; height: 64px; padding: 3px; min-width: 0; min-height: 0;
+  background: var(--btn); border-radius: 8px;
+  outline: 2px solid transparent; outline-offset: -2px;
+}
+.mini canvas { display: block; width: 100%; height: 100%; }
+.mini-num {
+  position: absolute; top: 1px; left: 4px;
+  font-size: 13px; font-weight: 600; line-height: 1.2; color: var(--soft);
+}
+.mini[aria-pressed=true] { background: var(--plane); outline-color: var(--ink); }
+.mini[aria-pressed=true] .mini-num { color: var(--ink); }
+.mini:focus-visible { outline: 2px solid var(--accent); }
+
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.seg { display: flex; gap: 2px; padding: 2px; border-radius: 10px; background: var(--btn); }
+.seg[hidden] { display: none; }
+.seg button { background: transparent; }
+.seg button[aria-pressed=true] { background: var(--on); }
+.check { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 15px; cursor: pointer; }
+.check input { width: 18px; height: 18px; accent-color: var(--ink); }
+.spacer { flex: 1; }
+
+.help { margin: 0; font-size: 14px; color: var(--soft); max-width: 70ch; }
+
+@media (max-width: 600px) {
+  .stage { grid-template-columns: minmax(0, 1fr); }
+  .view { min-height: 62vw; height: 58vh; }
+  .layers { flex-direction: row; justify-self: stretch; }
+  .layers-label { display: none; }
+  .layer-list { flex-direction: row-reverse; justify-content: space-between; width: 100%; gap: 4px; }
+  .mini { width: auto; height: auto; flex: 1; aspect-ratio: 1; max-width: 64px; }
+  .spacer { display: none; }
+}
+@media (max-height: 640px) and (min-width: 601px) {
+  .mini { width: 52px; height: 52px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* ---------- 온라인 ---------- */
+.room-info { margin: 0; flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 14px; color: var(--soft); }
+button.small { min-height: 36px; padding: 0 12px; font-size: 14px; }
+
+/* 온라인에서 내 차례일 때 상태 표시 강조 */
+.status { transition: background-color 0.2s, color 0.2s; border-radius: 999px; }
+.status.your-turn { background: var(--accent); color: #fff; padding: 2px 14px; font-weight: 600; }
+
+.toggle[aria-pressed=false] { color: var(--soft); }
+.room-info[hidden] { display: none; }
+
+button.primary { background: var(--on); color: var(--on-ink); font-weight: 600; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.btns[hidden], .btns button[hidden] { display: none; }
+
+/* 로비: 판 위에 덮는 패널 */
+.lobby {
+  position: absolute; inset: 0; z-index: 2;
+  display: grid; place-items: center;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  overflow-y: auto; padding: 16px;
+}
+.lobby[hidden] { display: none; }
+.lobby-box { width: min(420px, 100%); display: grid; gap: 12px; }
+.lobby h2 { margin: 8px 0 0; font-size: 17px; font-weight: 600; }
+.field { display: grid; gap: 4px; font-size: 14px; color: var(--soft); }
+.field input {
+  font: inherit; font-size: 16px; color: var(--ink);
+  min-height: 44px; padding: 0 12px;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--plane);
+}
+.join { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
+.join input { text-transform: uppercase; letter-spacing: 0.1em; }
+.lobby-msg { margin: 0; min-height: 1.5em; font-size: 14px; color: var(--accent); }
+
+.room-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 260px; overflow-y: auto; }
+.room-list li {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 8px 8px 8px 12px; border-radius: 8px; background: var(--btn);
+}
+.room-list li div { display: grid; }
+.room-list strong { font-weight: 600; overflow-wrap: anywhere; }
+.room-list span { font-size: 13px; color: var(--soft); white-space: pre; }
+.room-list li button { background: var(--on); color: var(--on-ink); }
+.room-list .empty { color: var(--soft); font-size: 14px; background: transparent; padding-left: 0; }
+
+/* 무르기 수락/거절 바 */
+.ask {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+  padding: 8px 8px 8px 14px; border-radius: 10px;
+  background: var(--btn); border-left: 4px solid var(--accent);
+}
+.ask[hidden] { display: none; }
+.ask span { flex: 1; }
+
+/* 소리 토글은 선택 버튼처럼 진하게 칠하지 않음 */
+.toggle[aria-pressed=true] { background: var(--btn); color: var(--ink); }
+/* 층 지도 번호가 격자와 겹쳐도 읽히게 */
+.mini-num { background: var(--btn); padding: 0 3px; border-radius: 4px; }
+.mini[aria-pressed=true] .mini-num { background: var(--plane); }

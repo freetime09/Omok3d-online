@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D 오목</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+    "@supabase/supabase-js": "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm"
+  }
+}
+</script>
+</head>
+<body>
+<main class="app">
+  <header class="top">
+    <h1>3D 오목</h1>
+    <p id="status" class="status" aria-live="polite">판을 준비하는 중이에요</p>
+    <p id="roomInfo" class="room-info" hidden>
+      <span id="roomText"></span>
+      <button type="button" id="copyCode" class="small">코드 복사</button>
+    </p>
+  </header>
+
+  <section class="stage">
+    <div id="view" class="view" aria-label="7×7×7 입체 오목판">
+      <p id="loading" class="loading">판을 불러오는 중이에요</p>
+
+      <!-- 온라인 로비: 방 만들기 / 코드 입장 / 방 목록 -->
+      <div id="lobby" class="lobby" hidden>
+        <div class="lobby-box">
+          <label class="field">닉네임
+            <input id="nickname" maxlength="12" autocomplete="nickname" placeholder="12자까지">
+          </label>
+          <button type="button" id="createRoom" class="primary">방 만들기</button>
+          <form id="joinForm" class="join">
+            <label class="field">방 코드
+              <input id="roomCode" maxlength="4" autocomplete="off" placeholder="예: K7QP">
+            </label>
+            <button type="submit">입장</button>
+          </form>
+          <p id="lobbyMsg" class="lobby-msg" aria-live="polite"></p>
+          <h2>열린 방</h2>
+          <ul id="roomList" class="room-list"></ul>
+        </div>
+      </div>
+    </div>
+    <div class="layers" role="group" aria-label="층 선택">
+      <span class="layers-label">층 지도</span>
+      <div id="layers" class="layer-list"></div>
+    </div>
+  </section>
+
+  <div id="undoAsk" class="ask" hidden>
+    <span>상대가 무르기를 요청했어요.</span>
+    <button type="button" id="undoYes" class="primary">받아주기</button>
+    <button type="button" id="undoNo">거절</button>
+  </div>
+
+  <div class="controls">
+    <div class="seg" role="group" aria-label="대결 방식">
+      <button type="button" data-mode="pvp">2인</button>
+      <button type="button" data-mode="ai">AI 대전</button>
+      <button type="button" data-mode="online">온라인</button>
+    </div>
+    <div class="seg" id="firstSeg" role="group" aria-label="선공">
+      <button type="button" data-first="human">내가 먼저</button>
+      <button type="button" data-first="ai">AI가 먼저</button>
+    </div>
+    <label class="check"><input type="checkbox" id="showAll"> 모든 층 진하게</label>
+    <button type="button" id="sound" class="toggle" aria-pressed="true">소리 켜짐</button>
+    <span class="spacer"></span>
+    <div id="localBtns" class="btns">
+      <button type="button" id="undo">무르기</button>
+      <button type="button" id="restart">새 게임</button>
+    </div>
+    <div id="onlineBtns" class="btns" hidden>
+      <button type="button" id="undoReq">무르기 요청</button>
+      <button type="button" id="rematch">한 판 더</button>
+      <button type="button" id="leaveRoom">방 나가기</button>
+    </div>
+  </div>
+
+  <p class="help">드래그로 돌리고 휠로 확대해요. 옆의 층 지도나 ↑ ↓ 키로 층을 고른 뒤 그 층 위를 눌러 둬요. 폰에서는 같은 칸을 두 번 누르면 둬요. 칸 위에 올리면 이어지는 줄이 선으로 보이고, 빨간 선은 거기 두면 바로 이긴다는 뜻이에요. 13방향 중 어디로든 5개를 먼저 이으면 이겨요.</p>
+</main>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
