@@ -129,8 +129,9 @@ export class Online {
       });
 
     // 방에 있는 동안 주기적으로 신호 (60초 넘게 신호 없는 방은 DB가 정리)
-    this.heartbeat = setInterval(() => {
-      if (this.code) this.sb.rpc('omok_heartbeat', { p_code: this.code });
+    // 주의: supabase.rpc()는 await(또는 .then)를 해야 실제로 요청이 나가요
+    this.heartbeat = setInterval(async () => {
+      if (this.code) await this.sb.rpc('omok_heartbeat', { p_code: this.code });
     }, HEARTBEAT_MS);
     this.onUpdate();
   }
@@ -184,11 +185,11 @@ export class Online {
   }
 
   // 상대가 나가면 (다른 탭에 아직 남아있지 않다면) 즉시 이탈 처리 요청
-  onPresenceLeave(key) {
+  async onPresenceLeave(key) {
     if (!this.row || this.myColor === EMPTY) return;
     const opponent = this.row.seat0 === this.uid ? this.row.seat1 : this.row.seat0;
     if (key !== opponent || this.presenceKeys().includes(key)) return;
-    this.sb.rpc('omok_opponent_left', { p_code: this.code });
+    await this.sb.rpc('omok_opponent_left', { p_code: this.code });
   }
 
   // ---------- DB 상태 반영 ----------
@@ -232,7 +233,10 @@ export class Online {
 
   async call(fn, args) {
     const { error } = await this.sb.rpc(fn, { p_code: this.code, ...args });
-    if (error) this.onUpdate(error.message);
+    if (!error) return;
+    // 방이 이미 지워졌으면 판에 갇혀 있지 않고 로비로 돌아감
+    if (error.message.includes('방이 없어요')) this.backToLobby('방이 닫혔어요. 새 방을 만들거나 다른 방에 들어가 주세요.');
+    else this.onUpdate(error.message);
   }
 
   pick(x, y, z) {
